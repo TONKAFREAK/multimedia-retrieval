@@ -17,7 +17,7 @@ export function SectionHeading({
       </h2>
       <div aria-hidden className="dither-rule min-w-8 flex-1" />
       {aside ? (
-        <p className="shrink-0 font-mono text-xs text-muted-foreground">{aside}</p>
+        <p className="shrink-0 font-mono text-xs text-muted-foreground max-sm:hidden">{aside}</p>
       ) : null}
     </div>
   );

@@ -10,7 +10,7 @@ const LINKS = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5 sm:gap-6">
         <a href="#top" className="font-pixel text-base text-foreground">
           mmr
         </a>
@@ -19,7 +19,7 @@ export function SiteHeader() {
             <a
               key={l.href}
               href={l.href}
-              className="rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="rounded-md px-2 py-1.5 text-muted-foreground sm:px-2.5 transition-colors hover:bg-accent hover:text-foreground"
             >
               {l.label}
             </a>
@@ -32,7 +32,7 @@ export function SiteHeader() {
           className="ml-auto inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           <CodeIcon className="size-3.5" />
-          source
+          <span className="max-sm:sr-only">source</span>
         </a>
       </div>
     </header>

@@ -1,6 +1,6 @@
 # mmr: Multimedia Retrieval and Comparison
 
-**Live site:** _LIVE_URL_
+**Live site:** http://jlw1a6eqbtkrlxsidipcm8h2.77.90.16.140.sslip.io
 
 A content-based image retrieval system. Pick or upload a photo and get the most visually similar
 images from a 1,000-photo collection, ranked by similarity. It compares **5 feature representations ×

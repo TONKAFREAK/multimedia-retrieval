@@ -59,7 +59,7 @@ export function Approach() {
           ))}
         </ol>
 
-        <div className="mt-14 grid gap-10 lg:grid-cols-[1.6fr_1fr]">
+        <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div>
             <h3 className="mb-3 font-medium">Feature representations</h3>
             <dl className="divide-y rounded-lg border">
