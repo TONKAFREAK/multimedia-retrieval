@@ -76,6 +76,25 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Tailwind v4 resets buttons to the default cursor; every clickable
+     control gets a pointer, and disabled ones say so. */
+  a[href],
+  button,
+  [role="button"],
+  select,
+  summary,
+  label:has(> input[type="radio"]),
+  label:has(> input[type="checkbox"]),
+  input[type="range"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  label:has(> input:disabled) {
+    cursor: not-allowed;
+  }
 }
 
 /* Dithered hairline used beside section headings: a 2px checkerboard that
