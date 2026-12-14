@@ -1,0 +1,9 @@
+node_modules/
+.next/
+backend/build/
+backend/mmr.jar
+backend/index.bin
+backend/data/
+backend/results/
+*.log
+.DS_Store

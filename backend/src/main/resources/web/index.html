@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimedia Retrieval</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e0da;
+    --accent: #2f5d8a; --accent-soft: #e6eef6; --good: #1a9850; --bad: #d73027;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  header .stats { color: var(--muted); font-size: 13px; }
+  nav { margin-left: auto; display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 8px 14px; border-radius: 8px; font: inherit; color: var(--muted); cursor: pointer; }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  aside .panel + .panel { margin-top: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  select, input[type=range] { width: 100%; }
+  select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #queryBox { display: flex; gap: 12px; align-items: center; }
+  #queryImg { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; background: #ddd; border: 3px solid var(--accent); }
+  #queryInfo { font-size: 13px; }
+  #queryInfo b { display: block; font-size: 15px; }
+  .drop { margin-top: 12px; border: 2px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); cursor: pointer; font-size: 13px; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; max-height: 330px; overflow: auto; }
+  .gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+  .gallery img:hover { border-color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: end; }
+  .row > * { flex: 1; }
+  button.ghost { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 10px; font: inherit; cursor: pointer; flex: 0 0 auto; }
+  .summary { display: flex; gap: 20px; align-items: baseline; margin-bottom: 14px; flex-wrap: wrap; }
+  .summary .big { font-size: 26px; font-weight: 650; }
+  .summary .cap { color: var(--muted); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border-radius: 10px; overflow: hidden; border: 3px solid var(--line); position: relative; }
+  .card.good { border-color: var(--good); }
+  .card.bad { border-color: var(--bad); }
+  .card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; cursor: pointer; }
+  .card .meta { padding: 6px 8px; font-size: 12px; display: flex; justify-content: space-between; }
+  .card .rank { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.7); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 600; }
+  .strip { display: grid; grid-template-columns: 170px repeat(var(--k), 1fr); gap: 8px; align-items: center; margin-bottom: 12px; }
+  .strip .lbl b { display: block; }
+  .strip .lbl span { color: var(--muted); font-size: 12px; display: block; }
+  .strip .card .meta { font-size: 11px; padding: 3px 6px; }
+  .trunc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%; }
+  .strip .card .rank { font-size: 11px; padding: 0 5px; top: 4px; left: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: 650; }
+  .bar { height: 8px; background: var(--accent); border-radius: 4px; }
+  .heat td.num { color: #fff; text-align: center; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  .error { color: var(--bad); margin-top: 8px; font-size: 13px; }
+  .hidden { display: none !important; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Multimedia Retrieval</h1>
+  <span class="stats" id="stats">loading…</span>
+  <nav>
+    <button data-tab="search" class="active">Search</button>
+    <button data-tab="compare">Compare features</button>
+    <button data-tab="eval">Evaluation</button>
+  </nav>
+</header>
+
+<main>
+  <aside>
+    <div class="panel">
+      <h2>Query</h2>
+      <div id="queryBox">
+        <img id="queryImg" alt="">
+        <div id="queryInfo"><b>No query yet</b>Pick an image below or upload one.</div>
+      </div>
+      <div class="drop" id="drop">Drop an image here or click to upload<input type="file" id="file" accept="image/*" hidden></div>
+      <div class="row" style="margin-top:12px">
+        <div><label for="classFilter">Browse dataset</label>
+          <select id="classFilter"><option value="">All classes</option></select></div>
+        <button class="ghost" id="shuffle" title="Show other images">Shuffle</button>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+
+    <div class="panel" id="settings">
+      <h2>Settings</h2>
+      <div id="singleSettings">
+        <label for="feature">Feature representation</label>
+        <select id="feature"></select>
+        <div class="hint" id="featureDesc"></div>
+        <label for="metric">Similarity measure</label>
+        <select id="metric"></select>
+        <div class="hint" id="metricDesc"></div>
+      </div>
+      <div id="compareSettings" class="hidden">
+        <label for="cmpMetric">Metric per feature</label>
+        <select id="cmpMetric"><option value="best">Best metric from evaluation</option></select>
+        <div class="hint">Histogram-only metrics fall back to L1 for colour moments.</div>
+      </div>
+      <label for="k">Results (k = <span id="kval">12</span>)</label>
+      <input type="range" id="k" min="4" max="40" value="12">
+    </div>
+  </aside>
+
+  <section>
+    <div id="tab-search">
+      <div class="summary" id="summary"></div>
+      <div class="grid" id="results"><div class="empty">Choose a query image to see ranked results.</div></div>
+    </div>
+    <div id="tab-compare" class="hidden panel">
+      <div id="compareRows"><div class="empty">Choose a query image to compare every feature on the same query.</div></div>
+    </div>
+    <div id="tab-eval" class="hidden">
+      <div class="panel" id="evalTable"><div class="empty">Loading…</div></div>
+      <div class="panel" style="margin-top:16px" id="evalHeat"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { meta: null, evaluation: null, query: null, tab: 'search', seed: 1 };
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(x, d = 3) { return Number(x).toFixed(d); }
+
+async function init() {
+  state.meta = await api('/api/meta');
+  const m = state.meta;
+  $('stats').textContent = `${m.count} images · ${Object.keys(m.classes).length} classes · ${m.features.length} feature types · ${m.metrics.length} metrics`;
+  for (const c of Object.keys(m.classes)) $('classFilter').add(new Option(`${c} (${m.classes[c]})`, c));
+  for (const f of m.features) $('feature').add(new Option(`${f.name} (${f.dim})`, f.name));
+  for (const d of m.metrics) {
+    $('metric').add(new Option(d.name, d.name));
+    $('cmpMetric').add(new Option(`${d.name} for all`, d.name));
+  }
+  $('feature').value = 'combined';
+  try { state.evaluation = await api('/api/evaluation'); } catch (e) { state.evaluation = { missing: true }; }
+  setDefaultMetric();
+  updateDescriptions();
+  loadGallery();
+  renderEval();
+}
+
+function featureMeta(n) { return state.meta.features.find(f => f.name === n); }
+function metricMeta(n) { return state.meta.metrics.find(f => f.name === n); }
+function bestMetric(f) {
+  const e = state.evaluation;
+  if (e && e.bestMetric && e.bestMetric[f]) return e.bestMetric[f];
+  return featureMeta(f).histogram ? 'chi2' : 'l1';
+}
+function setDefaultMetric() { $('metric').value = bestMetric($('feature').value); }
+function updateDescriptions() {
+  const f = featureMeta($('feature').value);
+  $('featureDesc').textContent = f.description;
+  for (const o of $('metric').options) o.disabled = metricMeta(o.value).histogramOnly && !f.histogram;
+  if ($('metric').selectedOptions[0].disabled) $('metric').value = 'l1';
+  $('metricDesc').textContent = metricMeta($('metric').value).description;
+}
+
+async function loadGallery() {
+  const label = $('classFilter').value;
+  const j = await api(`/api/images?n=40&seed=${state.seed}&label=${encodeURIComponent(label)}`);
+  $('gallery').innerHTML = '';
+  for (const it of j.images) {
+    const img = document.createElement('img');
+    img.src = `/img/${it.id}`; img.loading = 'lazy'; img.title = `${it.label} – ${it.path}`;
+    img.onclick = () => setQuery({ type: 'id', id: it.id, label: it.label, path: it.path });
+    $('gallery').appendChild(img);
+  }
+}
+
+function setQuery(q) {
+  state.query = q;
+  if (q.type === 'id') {
+    $('queryImg').src = `/img/${q.id}`;
+    $('queryInfo').innerHTML = `<b>${esc(q.label)}</b>#${q.id} · ${esc(q.path)}`;
+  } else {
+    $('queryImg').src = q.url;
+    $('queryInfo').innerHTML = `<b>Uploaded image</b>${esc(q.name)}`;
+  }
+  run();
+}
+
+function compareMetricsParam() {
+  const choice = $('cmpMetric').value;
+  return state.meta.features.map(f => {
+    let m = choice === 'best' ? bestMetric(f.name) : choice;
+    if (metricMeta(m).histogramOnly && !f.histogram) m = 'l1';
+    return `${f.name}:${m}`;
+  }).join(',');
+}
+
+async function run() {
+  const q = state.query;
+  if (!q) return;
+  const k = $('k').value;
+  try {
+    if (state.tab === 'search') {
+      const f = $('feature').value, m = $('metric').value;
+      const j = q.type === 'id'
+        ? await api(`/api/search?id=${q.id}&feature=${f}&metric=${m}&k=${k}`)
+        : await api(`/api/upload?feature=${f}&metric=${m}&k=${k}`, { method: 'POST', body: q.blob });
+      renderResults(j);
+    } else if (state.tab === 'compare') {
+      const kk = Math.min(k, 10);
+      const params = `k=${kk}&metrics=${encodeURIComponent(compareMetricsParam())}`;
+      const j = q.type === 'id'
+        ? await api(`/api/compare?id=${q.id}&${params}`)
+        : await api(`/api/upload?mode=compare&${params}`, { method: 'POST', body: q.blob });
+      renderCompare(j, kk);
+    }
+  } catch (e) {
+    const target = state.tab === 'search' ? $('results') : $('compareRows');
+    target.innerHTML = `<div class="error">${e.message}</div>`;
+  }
+}
+
+function card(r, compact = false) {
+  const cls = r.relevant === undefined ? '' : (r.relevant ? 'good' : 'bad');
+  return `<div class="card ${cls}"><span class="rank">${r.rank}</span>
+    <img src="/img/${r.id}" loading="lazy" title="${esc(r.path)}" data-id="${r.id}" data-label="${esc(r.label)}" data-path="${esc(r.path)}">
+    <div class="meta" title="${esc(r.label)} · distance ${fmt(r.distance)}">${compact
+      ? `<span class="trunc">${esc(r.label)}</span>`
+      : `<span>${esc(r.label)}</span><span>${fmt(r.distance)}</span>`}</div></div>`;
+}
+
+function renderResults(j) {
+  const s = $('summary');
+  const prec = j.precision !== undefined
+    ? `<div><div class="big">${Math.round(j.precision * j.results.length)}/${j.results.length}</div><div class="cap">same class as query (P@${j.results.length})</div></div>` : '';
+  s.innerHTML = `${prec}<div><div class="big" style="font-size:18px">${j.feature} · ${j.metric}</div><div class="cap">ranked by distance, smallest first · click any result to search with it</div></div>`;
+  $('results').innerHTML = j.results.map(r => card(r)).join('');
+}
+
+function renderCompare(j, k) {
+  $('compareRows').innerHTML = j.rows.map(row => {
+    const hits = row.results.filter(r => r.relevant).length;
+    const p = row.precision !== undefined ? `<span>P@${k} = ${hits}/${row.results.length}</span>` : '';
+    return `<div class="strip" style="--k:${k}"><div class="lbl"><b>${row.feature}</b><span>${row.metric}</span>${p}</div>
+      ${row.results.map(r => card(r, true)).join('')}</div>`;
+  }).join('');
+}
+
+function renderEval() {
+  const e = state.evaluation;
+  if (!e || e.missing) {
+    $('evalTable').innerHTML = '<div class="empty">No evaluation results found. Run <code>java -jar mmr.jar evaluate</code> and reload.</div>';
+    $('evalHeat').classList.add('hidden');
+    return;
+  }
+  const maxMap = Math.max(...e.scores.map(s => s.map));
+  let h = `<h2>Leave-one-out evaluation · ${e.queries} queries · relevant = same class</h2>
+    <table><tr><th>Feature</th><th>Metric</th><th class="num">P@10</th><th class="num">P@20</th><th class="num">mAP</th><th style="width:30%"></th></tr>`;
+  for (const s of e.scores) {
+    const best = e.bestMetric[s.feature] === s.metric;
+    h += `<tr class="${best ? 'best' : ''}"><td>${s.feature}</td><td>${s.metric}${best ? ' ★' : ''}</td>
+      <td class="num">${fmt(s.p10)}</td><td class="num">${fmt(s.p20)}</td><td class="num">${fmt(s.map)}</td>
+      <td><div class="bar" style="width:${(s.map / maxMap * 100).toFixed(1)}%;opacity:${best ? 1 : .45}"></div></td></tr>`;
+  }
+  $('evalTable').innerHTML = h + '</table><div class="hint">★ = best metric for that feature (highest mAP). Random ranking ≈ ' + fmt(1 / e.classes.length) + '.</div>';
+
+  const feats = Object.keys(e.bestMetric);
+  const best = feats.map(f => e.scores.find(s => s.feature === f && s.metric === e.bestMetric[f]));
+  let t = `<h2>Per-class P@10 (best metric per feature)</h2><table class="heat"><tr><th>Class</th>${feats.map(f => `<th class="num" style="text-align:center">${f}</th>`).join('')}</tr>`;
+  for (const c of e.classes) {
+    t += `<tr><td>${c}</td>${best.map(s => {
+      const v = s.classP10[c];
+      return `<td class="num" style="background:hsl(${Math.round(v * 120)},55%,${38 + (1 - v) * 10}%)">${fmt(v, 2)}</td>`;
+    }).join('')}</tr>`;
+  }
+  $('evalHeat').innerHTML = t + '</table>';
+}
+
+// ---- events
+document.addEventListener('click', e => {
+  const img = e.target.closest('.card img');
+  if (img) setQuery({ type: 'id', id: +img.dataset.id, label: img.dataset.label, path: img.dataset.path });
+});
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  state.tab = b.dataset.tab;
+  for (const t of ['search', 'compare', 'eval']) $('tab-' + t).classList.toggle('hidden', t !== state.tab);
+  $('singleSettings').classList.toggle('hidden', state.tab !== 'search');
+  $('compareSettings').classList.toggle('hidden', state.tab !== 'compare');
+  $('settings').classList.toggle('hidden', state.tab === 'eval');
+  run();
+});
+$('feature').onchange = () => { setDefaultMetric(); updateDescriptions(); run(); };
+$('metric').onchange = () => { updateDescriptions(); run(); };
+$('cmpMetric').onchange = run;
+$('k').oninput = () => { $('kval').textContent = $('k').value; };
+$('k').onchange = run;
+$('classFilter').onchange = loadGallery;
+$('shuffle').onclick = () => { state.seed++; loadGallery(); };
+
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+$('file').onchange = e => e.target.files[0] && upload(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]); };
+function upload(file) {
+  setQuery({ type: 'upload', blob: file, url: URL.createObjectURL(file), name: file.name });
+}
+
+init().catch(e => { $('stats').textContent = 'Error: ' + e.message; });
+</script>
+</body>
+</html>

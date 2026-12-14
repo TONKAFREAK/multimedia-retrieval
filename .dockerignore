@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/.git
+backend/build
+backend/mmr.jar
+backend/index.bin
+backend/data
+backend/results
+docs
+*.md
+

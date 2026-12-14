@@ -1,0 +1,2 @@
+// Vendored from https://github.com/Boring-Software-Inc/dither-kit @ 1e7faee9aa252e499651e6736ed65f7a07d9a6bd
+// License: MIT (as declared in the project package.json). Inspired by Evil Charts.
