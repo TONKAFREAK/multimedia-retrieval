@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlusIcon, RepeatIcon } from "@/components/icons";
 import { api, imageUrl, MAX_UPLOAD_BYTES, type DatasetImage, type Query } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { MAX_SOURCE_BYTES, prepareUpload, UnreadableImageError } from "@/lib/prepare-upload";
 
 /**
  * Left-hand panel: the current query, an upload drop zone and a browsable
@@ -43,18 +44,28 @@ export function QueryPicker({
     };
   }, [label, seed]);
 
-  function acceptFile(file: File | undefined) {
+  async function acceptFile(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setUploadError("That file is not an image. Use a JPG, PNG, GIF or BMP.");
+    // Some systems leave HEIC/AVIF with an empty type, so only reject non-image types we know about.
+    if (file.type && !file.type.startsWith("image/")) {
+      setUploadError("That file isn’t an image. Use a JPG, PNG, WebP, GIF or BMP.");
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setUploadError("Images must be under 10 MB.");
+    if (file.size > MAX_SOURCE_BYTES) {
+      setUploadError("Images must be under 40 MB.");
       return;
     }
-    setUploadError(null);
-    onQuery({ kind: "upload", file, previewUrl: URL.createObjectURL(file) });
+    try {
+      const upload = await prepareUpload(file);
+      if (upload.size > MAX_UPLOAD_BYTES) {
+        setUploadError("That image is too large to upload, even after resizing.");
+        return;
+      }
+      setUploadError(null);
+      onQuery({ kind: "upload", file: upload, previewUrl: URL.createObjectURL(file) });
+    } catch (e) {
+      setUploadError(e instanceof UnreadableImageError ? e.message : "Couldn’t read that image.");
+    }
   }
 
   const current =
@@ -108,7 +119,7 @@ export function QueryPicker({
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            acceptFile(e.dataTransfer.files[0]);
+            void acceptFile(e.dataTransfer.files[0]);
           }}
           className={cn(
             "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-4 font-mono text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground",
@@ -116,7 +127,7 @@ export function QueryPicker({
           )}
         >
           <ImagePlusIcon className="size-4" />
-          drop an image or click to upload
+          drop an image or click to upload · jpg, png, webp, gif
         </button>
         <input
           ref={fileRef}
@@ -126,7 +137,7 @@ export function QueryPicker({
           tabIndex={-1}
           aria-label="Upload a query image"
           onChange={(e) => {
-            acceptFile(e.target.files?.[0]);
+            void acceptFile(e.target.files?.[0]);
             e.target.value = "";
           }}
         />

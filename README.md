@@ -88,6 +88,9 @@ Random ranking scores 0.10. The full tables, per-class results and discussion ar
 | `GET /api/images?label=&n=&seed=` | sample of dataset images |
 | `GET /api/search?id=&feature=&metric=&k=` | ranked results for a dataset image |
 | `GET /api/compare?id=&k=&metrics=f:m,…` | every feature for the same query |
-| `POST /api/upload?feature=&metric=&k=[&mode=compare]` | search with an uploaded image (raw bytes) |
+| `POST /api/upload?feature=&metric=&k=[&mode=compare]` | search with an uploaded image (raw JPEG/PNG/BMP/GIF bytes) |
 | `GET /api/evaluation` | evaluation scores (JSON) |
 | `GET /img/{id}` | dataset image |
+
+The engine decodes JPEG, PNG, BMP and GIF (Java ImageIO). The website also accepts WebP, AVIF and anything
+else your browser can open: it converts the image to PNG (and scales big photos down to 1024 px) before uploading.
