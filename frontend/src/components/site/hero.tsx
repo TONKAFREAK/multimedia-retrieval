@@ -28,13 +28,12 @@ export function Hero() {
           <DitherButton
             color="blue"
             variant="gradient"
-            bloom="low"
-            className="h-11 px-5 font-mono text-sm"
+            className="group h-11 px-5 font-mono text-sm"
             onClick={() => document.getElementById("search")?.scrollIntoView()}
           >
             <span className="inline-flex items-center gap-2">
               start searching
-              <ArrowRightIcon className="size-4" />
+              <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
           </DitherButton>
           <a
